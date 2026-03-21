@@ -118,6 +118,11 @@
   }
   .recalc-btn:hover { background: var(--primary); color: #fff; }
 
+  .close-hint {
+    text-align: center; font-size: 13px; color: var(--text-light);
+    margin-top: 12px; padding: 10px; line-height: 1.5;
+  }
+
   .error-msg { color: #E74C3C; font-size: 13px; text-align: center; margin-top: 6px; display: none; }
 
   .no-product { text-align: center; padding: 30px 16px; color: var(--text-light); font-size: 14px; line-height: 1.8; }
@@ -143,20 +148,16 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>年紀 <span class="unit">（歲）</span></label>
-          <input type="number" id="inAge" placeholder="例如：65" min="3" max="110" inputmode="numeric">
-        </div>
-        <div class="form-group">
           <label>身高 <span class="unit">（cm）</span></label>
           <input type="number" id="inHeight" placeholder="例如：170" min="50" max="220" inputmode="decimal">
         </div>
-      </div>
-      <div class="form-row">
         <div class="form-group">
           <label>體重 <span class="unit">（kg）</span></label>
           <input type="number" id="inWeight" placeholder="例如：65" min="10" max="200" inputmode="decimal">
         </div>
-        <div class="form-group" style="display:flex;align-items:flex-end;">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
           <button class="submit-btn" onclick="SZ.calc()">開始計算</button>
         </div>
       </div>
@@ -183,6 +184,7 @@
       💡 此為根據身高體重的估算值，實際腰圍可能因體型差異而略有不同。建議用軟尺量測肚臍上方最粗處，可更精準選到合適尺寸。如有疑問歡迎 LINE 詢問客服！
     </div>
     <button class="recalc-btn" onclick="SZ.reset()">🔄 重新計算</button>
+    <p class="close-hint" id="modeHint"></p>
   </div>
 
   <div class="no-product hidden" id="noProduct">
@@ -224,7 +226,7 @@ var SZ = (function() {
     "babyan-6":{n:"Babyan學習褲 6層",g:"unisex",a:"child",s:[{z:"S(80)",i:42,x:50},{z:"M(90)",i:46,x:54},{z:"L(100)",i:53,x:60},{z:"XL(110)",i:54,x:62}]}
   };
 
-  var cur = null, gen = null;
+  var cur = null, gen = null, mode = 'popup';
 
   function sendHeight() {
     var h = document.getElementById('toolWrap').scrollHeight + 20;
@@ -234,6 +236,16 @@ var SZ = (function() {
   function init() {
     var params = new URLSearchParams(window.location.search);
     var pid = params.get('product');
+    mode = params.get('mode') || 'popup';
+
+    // Set hint text based on mode
+    var hintEl = document.getElementById('modeHint');
+    if (mode === 'embed') {
+      hintEl.textContent = '✅ 已為您推薦尺寸，請往上滑動選擇尺寸並加入購物車';
+    } else {
+      hintEl.textContent = '✅ 已為您推薦尺寸，請關閉此頁面返回商品頁繼續選購';
+    }
+
     if (!pid || !P[pid]) {
       document.getElementById('formArea').classList.add('hidden');
       document.getElementById('noProduct').classList.remove('hidden');
@@ -314,14 +326,13 @@ var SZ = (function() {
     var errEl = document.getElementById('errMsg');
     errEl.style.display = 'none';
     if (!gen) { showErr('請先選擇性別'); return; }
-    var age = parseInt(document.getElementById('inAge').value);
     var h = parseFloat(document.getElementById('inHeight').value);
     var w = parseFloat(document.getElementById('inWeight').value);
-    if (!age || age<3 || age>110) { showErr('請輸入有效的年齡（3～110歲）'); return; }
     if (!h || h<50 || h>220) { showErr('請輸入有效的身高（50～220 cm）'); return; }
     if (!w || w<10 || w>200) { showErr('請輸入有效的體重（10～200 kg）'); return; }
-    if (cur.a==='child' && age>=18) { showErr('此為兒童商品，建議查看成人款式'); return; }
-    if (cur.a==='adult' && age<18) { showErr('此為成人商品，建議查看兒童款式'); return; }
+
+    // Auto-assign age based on product type
+    var age = (cur.a === 'child') ? 10 : 65;
 
     var est = estWaist(gen, age, h, w);
     var rec = recSize(est, cur.s);
@@ -371,7 +382,6 @@ var SZ = (function() {
   function reset() {
     document.getElementById('resultArea').style.display = 'none';
     document.getElementById('formArea').style.display = 'block';
-    document.getElementById('inAge').value = '';
     document.getElementById('inHeight').value = '';
     document.getElementById('inWeight').value = '';
     setTimeout(sendHeight, 50);
