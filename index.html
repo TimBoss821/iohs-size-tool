@@ -33,21 +33,21 @@
   .tool-wrap {
     max-width: 520px;
     margin: 0 auto;
-    padding: 20px 12px;
+    padding: 12px 12px;
   }
 
-  .tool-header { text-align: center; margin-bottom: 20px; }
-  .tool-header h2 { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
-  .tool-header .subtitle { font-size: 13px; color: var(--text-light); }
+  .tool-header { text-align: center; margin-bottom: 12px; }
+  .tool-header h2 { font-size: 17px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+  .tool-header .subtitle { font-size: 12px; color: var(--text-light); }
 
   .product-badge {
     display: inline-block; background: var(--primary); color: #fff;
-    font-size: 12px; font-weight: 500; padding: 3px 12px; border-radius: 20px; margin-bottom: 8px;
+    font-size: 11px; font-weight: 500; padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
   }
 
   .form-section {
     background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 18px; box-shadow: var(--shadow);
+    padding: 14px; box-shadow: var(--shadow);
   }
 
   .form-row { display: flex; gap: 10px; margin-bottom: 12px; }
@@ -148,17 +148,15 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>身高 <span class="unit">（cm）</span></label>
-          <input type="number" id="inHeight" placeholder="例如：170" min="50" max="220" inputmode="decimal">
+          <label>身高 <span class="unit">(cm)</span></label>
+          <input type="number" id="inHeight" placeholder="170" min="50" max="220" inputmode="decimal">
         </div>
         <div class="form-group">
-          <label>體重 <span class="unit">（kg）</span></label>
-          <input type="number" id="inWeight" placeholder="例如：65" min="10" max="200" inputmode="decimal">
+          <label>體重 <span class="unit">(kg)</span></label>
+          <input type="number" id="inWeight" placeholder="65" min="10" max="200" inputmode="decimal">
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <button class="submit-btn" onclick="SZ.calc()">開始計算</button>
+        <div class="form-group" style="flex:0.8;display:flex;align-items:flex-end;">
+          <button class="submit-btn" onclick="SZ.calc()">計算</button>
         </div>
       </div>
       <div class="error-msg" id="errMsg"></div>
