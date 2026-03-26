@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOHS 門市尺寸查詢系統</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: #F4F7F9;
+    color: #2C3E50;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  :root {
+    --primary: #2B7A78;
+    --primary-light: #3AAFA9;
+    --primary-bg: #DEF2F1;
+    --text: #2C3E50;
+    --text-light: #6B7B8D;
+    --white: #FFFFFF;
+    --border: #DEE8E8;
+    --success: #27AE60;
+    --warning: #F39C12;
+    --shadow: 0 2px 12px rgba(43,122,120,0.1);
+    --radius: 10px;
+  }
+
+  .app {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    padding: 18px 24px;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-header h1 { font-size: 20px; font-weight: 700; }
+  .app-header .badge {
+    background: rgba(255,255,255,0.2);
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+  }
+
+  /* Form */
+  .form-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .form-card h3 {
+    font-size: 15px; font-weight: 700; color: var(--primary);
+    margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--primary-bg);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .field label {
+    display: block; font-size: 13px; font-weight: 500; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 15px; font-family: 'Noto Sans TC', sans-serif;
+    transition: border-color 0.2s; background: #FAFCFC;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+  }
+
+  .gender-row {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .gender-btn {
+    flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 8px;
+    background: #fff; font-size: 14px; font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer; text-align: center; font-weight: 500; transition: all 0.2s;
+  }
+  .gender-btn:hover { border-color: var(--primary-light); background: var(--primary-bg); }
+  .gender-btn.active { border-color: var(--primary); background: var(--primary-bg); color: var(--primary); font-weight: 700; }
+
+  .calc-btn {
+    display: block; width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff; border: none; border-radius: 8px; font-size: 16px;
+    font-weight: 700; cursor: pointer; font-family: 'Noto Sans TC', sans-serif;
+    margin-top: 16px; transition: opacity 0.2s;
+  }
+  .calc-btn:hover { opacity: 0.9; }
+
+  .error-msg {
+    color: #E74C3C; font-size: 13px; text-align: center; margin-top: 8px; display: none;
+  }
+
+  /* Results */
+  .result-header {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .result-summary {
+    font-size: 14px; color: var(--text);
+  }
+  .result-summary strong { color: var(--primary); font-size: 20px; }
+  .result-count {
+    font-size: 13px; color: var(--text-light);
+    background: var(--primary-bg); padding: 4px 12px; border-radius: 20px;
+  }
+  .reset-btn {
+    padding: 8px 20px; border: 1.5px solid var(--primary); border-radius: 8px;
+    background: #fff; color: var(--primary); font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: 'Noto Sans TC', sans-serif; transition: all 0.2s;
+  }
+  .reset-btn:hover { background: var(--primary); color: #fff; }
+
+  /* Product cards */
+  .product-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .product-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--success);
+  }
+  .product-card.no-match {
+    border-left-color: #CCC;
+    opacity: 0.5;
+  }
+  .product-card .product-name {
+    font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 8px;
+  }
+  .product-card .size-row {
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .size-tag {
+    display: inline-block; padding: 4px 14px; border-radius: 6px;
+    font-size: 14px; font-weight: 700;
+  }
+  .size-tag.primary {
+    background: var(--primary-bg); color: var(--primary); border: 1.5px solid var(--primary);
+  }
+  .size-tag.alt {
+    background: #FFF8F0; color: #C68A00; border: 1.5px solid #F0D9C0;
+  }
+  .size-detail {
+    font-size: 12px; color: var(--text-light); margin-top: 2px;
+  }
+
+  .category-label {
+    font-size: 13px; font-weight: 700; color: var(--primary);
+    padding: 8px 0 4px; margin-top: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <h1>🩲 IOHS 尺寸查詢系統</h1>
+    <span class="badge">門市專用</span>
+  </div>
+
+  <div id="formArea">
+    <div class="form-card">
+      <h3>👤 客戶資料</h3>
+      <div class="gender-row">
+        <button type="button" class="gender-btn" data-g="male" onclick="APP.selGender('male')">👨 男性</button>
+        <button type="button" class="gender-btn" data-g="female" onclick="APP.selGender('female')">👩 女性</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>年齡（歲）</label>
+          <input type="number" id="inAge" placeholder="例如：65" min="3" max="110" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>身高（cm）</label>
+          <input type="number" id="inHeight" placeholder="例如：170" min="50" max="220" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>體重（kg）</label>
+          <input type="number" id="inWeight" placeholder="例如：70" min="10" max="200" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>實際腰圍（cm，選填）</label>
+          <input type="number" id="inWaist" placeholder="有量過可填" min="30" max="160" inputmode="decimal">
+        </div>
+      </div>
+      <button class="calc-btn" onclick="APP.calc()">🔍 查詢適合的產品與尺寸</button>
+      <div class="error-msg" id="errMsg"></div>
+    </div>
+  </div>
+
+  <div id="resultArea" class="hidden">
+    <div class="result-header">
+      <div class="result-summary">
+        估算腰圍 <strong id="rWaist"></strong>
+        <span id="rRange" style="font-size:12px;color:#6B7B8D;"></span>
+        <span id="rActual" style="font-size:12px;color:#E67E22;"></span>
+      </div>
+      <span class="result-count" id="rCount"></span>
+      <button class="reset-btn" onclick="APP.reset()">🔄 重新查詢</button>
+    </div>
+    <div id="productList"></div>
+  </div>
+</div>
+
+<script>
+var APP = (function() {
+  // === PRODUCT DATABASE ===
+  var P = {
+    "men-50cc":{n:"(50CC) 男用防漏尿內褲",g:"male",a:"adult",s:[{z:"S",i:66,x:87},{z:"M",i:72,x:92},{z:"L",i:82,x:102},{z:"2L",i:88,x:108},{z:"3L",i:96,x:114},{z:"4L",i:104,x:127}]},
+    "men-80cc":{n:"(80CC) 男用防漏尿內褲",g:"male",a:"adult",s:[{z:"S",i:66,x:87},{z:"M",i:72,x:92},{z:"L",i:82,x:102},{z:"2L",i:88,x:108},{z:"3L",i:92,x:112},{z:"4L",i:95,x:120}]},
+    "men-160cc":{n:"(160CC) 男用防漏尿內褲 3件組",g:"male",a:"adult",s:[{z:"M",i:64,x:80},{z:"L",i:70,x:88},{z:"2L",i:76,x:94},{z:"3L",i:80,x:100}]},
+    "men-300cc":{n:"(300CC) 男用防漏尿內褲",g:"male",a:"adult",s:[{z:"S",i:52,x:85},{z:"M",i:56,x:90},{z:"L",i:62,x:96},{z:"2L",i:66,x:105}]},
+    "women-30cc":{n:"(30CC) 女用防漏尿內褲",g:"female",a:"adult",s:[{z:"M",i:56,x:86},{z:"L",i:58,x:93},{z:"2L",i:63,x:106}]},
+    "women-50cc":{n:"(50CC) 女用防漏尿內褲",g:"female",a:"adult",s:[{z:"M",i:72,x:92},{z:"L",i:82,x:102},{z:"2L",i:88,x:108}]},
+    "women-100cc":{n:"(100CC) 女用防漏尿內褲",g:"female",a:"adult",s:[{z:"S",i:52,x:85},{z:"M",i:66,x:90},{z:"L",i:70,x:95},{z:"2L",i:75,x:104}]},
+    "women-150cc":{n:"(150CC) 女用防漏尿內褲",g:"female",a:"adult",s:[{z:"M",i:54,x:84},{z:"L",i:66,x:94},{z:"2L",i:72,x:104},{z:"3L",i:78,x:110}]},
+    "women-300cc":{n:"(300CC) 女用防漏尿內褲",g:"female",a:"adult",s:[{z:"S",i:52,x:85},{z:"M",i:56,x:90},{z:"L",i:62,x:96},{z:"2L",i:66,x:105}]},
+    "unisex-trousers":{n:"成人防漏尿褲",g:"unisex",a:"adult",s:[{z:"S",i:68,x:80},{z:"M",i:64,x:90},{z:"L",i:68,x:100},{z:"2L",i:70,x:105},{z:"3L",i:76,x:110}]},
+    "unisex-skirt":{n:"成人防漏尿褲裙",g:"unisex",a:"adult",s:[{z:"均碼",i:60,x:100}]},
+    "activgo":{n:"ActivGo 男性尿用護理組 2.0",g:"male",a:"adult",s:[{z:"S",i:72,x:97},{z:"M",i:76,x:101},{z:"L",i:80,x:111},{z:"XL",i:84,x:117},{z:"2XL",i:88,x:122}]},
+    "us-comfort":{n:"美國速吸尿用內褲-舒適款",g:"unisex",a:"adult",s:[{z:"S",i:68,x:76},{z:"M",i:81,x:88},{z:"L",i:91,x:104},{z:"XL",i:106,x:127}]},
+    "us-outdoor":{n:"美國速吸尿用內褲-外出款",g:"unisex",a:"adult",s:[{z:"S",i:68,x:81},{z:"M",i:81,x:91},{z:"L",i:91,x:106},{z:"XL",i:106,x:127}]},
+    "us-care":{n:"美國速吸尿用內褲-照護款",g:"unisex",a:"adult",s:[{z:"S",i:68,x:81},{z:"M",i:81,x:91},{z:"L",i:91,x:106},{z:"XL",i:106,x:127}]},
+    "boy-50-100cc":{n:"(50-100CC) 男童速吸尿用內褲",g:"male",a:"child",s:[{z:"120",i:44,x:60},{z:"130",i:46,x:64},{z:"140",i:48,x:68},{z:"150",i:52,x:72},{z:"160",i:60,x:82}]},
+    "boy-100-300cc":{n:"(100-300CC) 男童速吸尿用內褲",g:"male",a:"child",s:[{z:"120",i:51,x:72},{z:"130",i:53,x:76},{z:"140",i:55,x:80},{z:"150",i:58,x:84},{z:"160",i:62,x:88},{z:"170",i:66,x:92}]},
+    "boy-150-200cc":{n:"(150-200CC) 男童速吸尿用內褲",g:"male",a:"child",s:[{z:"110",i:49,x:55},{z:"120",i:51,x:57},{z:"130",i:53,x:59},{z:"140",i:51,x:62},{z:"150",i:58,x:66},{z:"160",i:62,x:70}]},
+    "boy-180-280cc":{n:"(180-280CC) 男童速吸尿用內褲",g:"male",a:"child",s:[{z:"110",i:46,x:60},{z:"120",i:50,x:62},{z:"130",i:52,x:66},{z:"140",i:54,x:70},{z:"150",i:56,x:72},{z:"160",i:60,x:76}]},
+    "boy-free":{n:"(FREE) 男童速吸尿用內褲",g:"male",a:"child",s:[{z:"120",i:44,x:60},{z:"130",i:46,x:64},{z:"140",i:48,x:68},{z:"150",i:52,x:72},{z:"160",i:60,x:82}]},
+    "girl-triangle":{n:"(100-150CC) 女童尿用內褲 三角款",g:"female",a:"child",s:[{z:"120",i:46,x:53},{z:"130",i:49,x:56},{z:"140",i:51,x:58},{z:"150",i:54,x:61},{z:"160",i:57,x:64}]},
+    "girl-boxer":{n:"(100-150CC) 女童尿用內褲 四角款",g:"female",a:"child",s:[{z:"120",i:51,x:57},{z:"130",i:53,x:59},{z:"140",i:54,x:62},{z:"150",i:58,x:66},{z:"160",i:62,x:70}]},
+    "child-short-pants":{n:"兒童防漏尿褲 短版",g:"unisex",a:"child",s:[{z:"120-130",i:52,x:62},{z:"140-150",i:57,x:70},{z:"160-170",i:62,x:75}]},
+    "child-long-pants":{n:"兒童防漏尿褲 長版",g:"unisex",a:"child",s:[{z:"130",i:60,x:70},{z:"140",i:62,x:72},{z:"150",i:65,x:75}]},
+    "babyan-3":{n:"Babyan學習褲 3層",g:"unisex",a:"child",s:[{z:"S(80)",i:42,x:48},{z:"M(90)",i:44,x:52},{z:"L(100)",i:52,x:58}]},
+    "babyan-4":{n:"Babyan學習褲 4層",g:"unisex",a:"child",s:[{z:"S(80)",i:42,x:48},{z:"M(90)",i:44,x:52},{z:"L(100)",i:52,x:58}]},
+    "babyan-5":{n:"Babyan學習褲 5層",g:"unisex",a:"child",s:[{z:"S(80)",i:42,x:48},{z:"M(90)",i:44,x:52},{z:"L(100)",i:52,x:58}]},
+    "babyan-6":{n:"Babyan學習褲 6層",g:"unisex",a:"child",s:[{z:"S(80)",i:42,x:50},{z:"M(90)",i:46,x:54},{z:"L(100)",i:53,x:60},{z:"XL(110)",i:54,x:62}]}
+  };
+
+  var gen = null;
+
+  function selGender(g) {
+    gen = g;
+    var btns = document.querySelectorAll('.gender-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-g') === g);
+  }
+
+  function estWaist(gender, age, hCm, wKg) {
+    var hM = hCm / 100, bmi = wKg / (hM * hM), w, m;
+    if (age >= 18) {
+      if (gender === 'male') {
+        if (age >= 60) { w = 22.11 + 2.52*bmi + 0.16*age; m = 7; }
+        else { w = 22.61 + 2.52*bmi + 0.16*age - 3; m = 5; }
+      } else {
+        if (age >= 60) { w = 29.32 + 2.22*bmi + 0.10*age; m = 7; }
+        else { w = 28.82 + 2.22*bmi + 0.10*age - 2.5; m = 5; }
+      }
+    } else {
+      var br, nb;
+      if (gender === 'male') {
+        if (age <= 5) { br=0.47; nb=15.5; } else if (age <= 11) { br=0.445; nb=17; } else { br=0.43; nb=20; }
+      } else {
+        if (age <= 5) { br=0.46; nb=15.5; } else if (age <= 11) { br=0.435; nb=17; } else { br=0.42; nb=20; }
+      }
+      w = hCm * br + (bmi - nb) * 1.2; m = 6;
+    }
+    w = Math.round(w * 10) / 10;
+    return { w:w, m:m, lo: Math.round((w-m)*10)/10, hi: Math.round((w+m)*10)/10 };
+  }
+
+  function recSize(waistVal, sizes) {
+    var w = waistVal, cands = [], i, s, rng, pos;
+    for (i = 0; i < sizes.length; i++) {
+      s = sizes[i]; rng = s.x - s.i;
+      if (w >= s.i && w <= s.x) { pos = rng > 0 ? (w - s.i)/rng : 0.5; cands.push({z:s.z,i:s.i,x:s.x,idx:i,pos:pos}); }
+    }
+    if (!cands.length) return null;
+    cands.sort(function(a,b){ return Math.abs(a.pos-0.5) - Math.abs(b.pos-0.5); });
+    var pr = cands[0], alt = null, ix = pr.idx;
+    if (pr.pos > 0.5 && ix < sizes.length-1) alt = {z:sizes[ix+1].z, i:sizes[ix+1].i, x:sizes[ix+1].x, rel:'looser'};
+    else if (pr.pos <= 0.5 && ix > 0) alt = {z:sizes[ix-1].z, i:sizes[ix-1].i, x:sizes[ix-1].x, rel:'fitted'};
+    else if (ix < sizes.length-1) alt = {z:sizes[ix+1].z, i:sizes[ix+1].i, x:sizes[ix+1].x, rel:'looser'};
+    else if (ix > 0) alt = {z:sizes[ix-1].z, i:sizes[ix-1].i, x:sizes[ix-1].x, rel:'fitted'};
+    return {pr:pr, alt:alt};
+  }
+
+  function showErr(msg) { var el = document.getElementById('errMsg'); el.textContent = msg; el.style.display = 'block'; }
+
+  function calc() {
+    var errEl = document.getElementById('errMsg');
+    errEl.style.display = 'none';
+
+    if (!gen) { showErr('請先選擇性別'); return; }
+    var age = parseInt(document.getElementById('inAge').value);
+    var h = parseFloat(document.getElementById('inHeight').value);
+    var w = parseFloat(document.getElementById('inWeight').value);
+    var manualWaist = parseFloat(document.getElementById('inWaist').value);
+
+    if (!age || age<3 || age>110) { showErr('請輸入有效的年齡（3～110歲）'); return; }
+    if (!h || h<50 || h>220) { showErr('請輸入有效的身高（50～220 cm）'); return; }
+    if (!w || w<10 || w>200) { showErr('請輸入有效的體重（10～200 kg）'); return; }
+
+    var est = estWaist(gen, age, h, w);
+    // If manual waist is provided, use it as primary
+    var useWaist = (manualWaist && manualWaist >= 30 && manualWaist <= 160) ? manualWaist : est.w;
+    var isManual = (manualWaist && manualWaist >= 30 && manualWaist <= 160);
+    var isChild = age < 18;
+
+    // Show result header
+    document.getElementById('rWaist').textContent = (isManual ? manualWaist : est.w) + ' cm';
+    document.getElementById('rRange').textContent = isManual ? '' : '（可能範圍 ' + est.lo + '～' + est.hi + ' cm）';
+    document.getElementById('rActual').textContent = isManual ? '（實際量測值）' : '';
+
+    // Filter products by gender + age group
+    var matchProducts = [];
+    for (var pid in P) {
+      var prod = P[pid];
+      // Gender: match or unisex
+      if (prod.g !== gen && prod.g !== 'unisex') continue;
+      // Age group
+      if (isChild && prod.a !== 'child') continue;
+      if (!isChild && prod.a !== 'adult') continue;
+
+      var rec = recSize(useWaist, prod.s);
+      matchProducts.push({ pid: pid, prod: prod, rec: rec });
+    }
+
+    // Sort: has match first, then by product name
+    matchProducts.sort(function(a, b) {
+      if (a.rec && !b.rec) return -1;
+      if (!a.rec && b.rec) return 1;
+      return a.prod.n.localeCompare(b.prod.n);
+    });
+
+    // Count matches
+    var matchCount = 0;
+    for (var m = 0; m < matchProducts.length; m++) { if (matchProducts[m].rec) matchCount++; }
+    document.getElementById('rCount').textContent = '共 ' + matchCount + ' 款適合';
+
+    // Render product list
+    var html = '';
+    var lastHasMatch = null;
+    for (var j = 0; j < matchProducts.length; j++) {
+      var item = matchProducts[j];
+      var hasMatch = !!item.rec;
+
+      if (lastHasMatch !== hasMatch) {
+        if (hasMatch) {
+          html += '<div class="category-label">✅ 適合的產品</div>';
+        } else {
+          html += '<div class="category-label" style="color:#999;">⚠️ 尺寸範圍外（僅供參考）</div>';
+        }
+        lastHasMatch = hasMatch;
+      }
+
+      html += '<div class="product-card' + (hasMatch ? '' : ' no-match') + '">';
+      html += '<div class="product-name">' + item.prod.n + '</div>';
+
+      if (item.rec) {
+        var pr = item.rec.pr;
+        var alt = item.rec.alt;
+        html += '<div class="size-row">';
+        html += '<div><span class="size-tag primary">' + pr.z + '</span>';
+        html += '<div class="size-detail">推薦 · 腰圍 ' + pr.i + '～' + pr.x + ' cm</div></div>';
+        if (alt) {
+          html += '<div><span class="size-tag alt">' + alt.z + '</span>';
+          html += '<div class="size-detail">' + (alt.rel === 'looser' ? '寬鬆備選' : '合身備選') + ' · ' + alt.i + '～' + alt.x + ' cm</div></div>';
+        }
+        html += '</div>';
+      } else {
+        // Find closest size
+        var closest = null, minDist = Infinity;
+        for (var k = 0; k < item.prod.s.length; k++) {
+          var sz = item.prod.s[k];
+          var mid = (sz.i + sz.x) / 2;
+          var dist = Math.abs(useWaist - mid);
+          if (dist < minDist) { minDist = dist; closest = sz; }
+        }
+        if (closest) {
+          html += '<div style="font-size:12px;color:#999;">最接近的尺寸：' + closest.z + '（腰圍 ' + closest.i + '～' + closest.x + ' cm）</div>';
+        }
+      }
+
+      html += '</div>';
+    }
+
+    document.getElementById('productList').innerHTML = html;
+    document.getElementById('formArea').style.display = 'none';
+    document.getElementById('resultArea').classList.remove('hidden');
+  }
+
+  function reset() {
+    document.getElementById('resultArea').classList.add('hidden');
+    document.getElementById('formArea').style.display = 'block';
+    document.getElementById('inAge').value = '';
+    document.getElementById('inHeight').value = '';
+    document.getElementById('inWeight').value = '';
+    document.getElementById('inWaist').value = '';
+  }
+
+  return { selGender: selGender, calc: calc, reset: reset };
+})();
+</script>
+</body>
+</html>
