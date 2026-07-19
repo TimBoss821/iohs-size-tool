@@ -302,18 +302,24 @@
   .hidden { display: none !important; }
 
   @media (max-width: 640px) {
-    .tool-wrap { padding: 6px 8px 10px; }
-    .form-card { padding: 18px 16px; border-radius: 14px; }
-    .section-head { display: block; margin-bottom: 13px; }
-    .section-title { font-size: 17px; }
-    .required-pill, .optional-pill { font-size: 12px; }
-    .section-help { font-size: 13px; }
-    .required-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-    .age-field { grid-column: 1 / -1; }
-    .field label { font-size: 15px; }
-    .field input { height: 56px; font-size: 19px; }
-    .optional-area { grid-template-columns: 1fr; gap: 14px; margin-top: 17px; padding-top: 17px; }
-    .submit-btn { min-height: 60px; font-size: 19px; }
+    .tool-wrap { padding: 4px 6px 8px; }
+    .form-card { padding: 14px 12px; border-radius: 12px; }
+    .section-head { display: block; margin-bottom: 10px; }
+    .section-title { gap: 7px; font-size: 16px; }
+    .required-pill, .optional-pill { padding: 2px 7px; font-size: 11px; }
+    .section-help { margin-top: 2px; font-size: 12px; line-height: 1.4; }
+    .field-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 9px; }
+    .required-grid, .optional-area { display: contents; }
+    .age-field { grid-column: auto; }
+    .field label { min-height: 20px; gap: 4px; margin-bottom: 5px; font-size: 14px; line-height: 1.25; }
+    .unit { font-size: 11px; }
+    .field input { height: 46px; padding: 0 36px 0 10px; border-radius: 9px; font-size: 16px; }
+    .suffix { right: 10px; font-size: 12px; }
+    .optional-copy { display: none; }
+    .waist-field input { padding-right: 10px; }
+    .field-error { margin-top: 4px; font-size: 12px; }
+    .submit-btn { grid-column: 1 / -1; min-height: 50px; border-radius: 10px; font-size: 17px; }
+    .error-msg { margin-top: 10px; padding: 9px 11px; font-size: 13px; }
     .disclaimer { font-size: 12px; }
     .fit-grid { grid-template-columns: 1fr 1fr; padding: 14px 14px 8px; gap: 9px; }
     .fit-card { padding: 12px; min-height: 102px; }
@@ -325,8 +331,9 @@
   }
 
   @media (max-width: 360px) {
-    .required-grid { grid-template-columns: 1fr; }
-    .age-field { grid-column: auto; }
+    .field-layout { gap: 9px 7px; }
+    .form-card { padding-right: 10px; padding-left: 10px; }
+    .field label { font-size: 13px; }
     .fit-grid { grid-template-columns: 1fr; }
   }
 </style>
@@ -349,6 +356,7 @@
       <p class="gender-help hidden" id="genderHelp">使用基本資料估算時才需要選擇性別</p>
       <div class="field-error" id="errGender" role="alert"></div>
 
+      <div class="field-layout">
       <div class="required-grid">
         <div class="field" id="fieldHeight">
           <label for="inHeight">身高 <span class="unit">公分</span></label>
@@ -378,14 +386,15 @@
 
       <div class="optional-area">
         <div class="field waist-field" id="fieldWaist">
-          <label for="inWaist">腰圍 <span class="optional-pill">知道可直接填</span></label>
+          <label for="inWaist">腰圍 <span class="optional-pill">可單獨填</span></label>
           <p class="optional-copy">只填腰圍即可，不用填上方三項。</p>
           <div class="input-shell">
-            <input type="text" id="inWaist" placeholder="例如：32腰、32吋或81cm" inputmode="decimal" autocomplete="off" aria-describedby="errWaist">
+            <input type="text" id="inWaist" placeholder="32腰／81cm" inputmode="decimal" autocomplete="off" aria-describedby="errWaist">
           </div>
           <div class="field-error" id="errWaist" role="alert"></div>
         </div>
         <button type="submit" class="submit-btn">立即計算適合尺寸</button>
+      </div>
       </div>
 
       <div class="unit-question" id="unitQuestion" role="status" aria-live="polite">
@@ -837,7 +846,7 @@ var SZ = (function() {
       document.getElementById('genderSel').classList.remove('hidden');
       document.getElementById('genderHelp').classList.remove('hidden');
     } else gen=cur.g;
-    if (cur.a==='child') document.getElementById('ageHint').textContent='請盡量接近實際';
+    if (cur.a==='child') document.getElementById('ageHint').textContent='接近實際';
 
     var inputs=[
       {id:'inHeight',key:'height'},
