@@ -97,6 +97,7 @@
   }
   .gender-btn.active { color: #fff; background: var(--navy); border-color: var(--navy); }
   .gender-btn:focus-visible { outline: 3px solid rgba(47,158,155,.28); outline-offset: 2px; }
+  .gender-selector.has-error .gender-btn { border-color: var(--danger); background: var(--danger-bg); }
 
   .required-grid {
     display: grid;
@@ -133,6 +134,19 @@
     background: #fff;
   }
   .field input::placeholder { color: #9AABB7; font-weight: 400; }
+  .field.has-error input {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+  .field-error {
+    display: none;
+    margin: 6px 2px 0;
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .field-error.on { display: block; }
   .suffix {
     position: absolute;
     right: 14px;
@@ -154,6 +168,7 @@
   }
   .optional-copy { margin: -2px 0 9px; color: #6C5A31; font-size: 14px; }
   .waist-field input { padding-right: 14px; }
+  .gender-help { margin: -7px 0 12px; color: var(--muted); font-size: 14px; }
 
   .submit-btn {
     width: 100%;
@@ -322,8 +337,8 @@
     <form class="form-card" id="sizeForm" novalidate>
       <div class="section-head">
         <div>
-          <h2 class="section-title">基本資料 <span class="required-pill">必填</span></h2>
-          <p class="section-help">請輸入實際身高、體重與年齡</p>
+          <h2 class="section-title">填寫資料 <span class="required-pill">二選一即可</span></h2>
+          <p class="section-help">有腰圍只填腰圍；沒有腰圍再填完整三項。</p>
         </div>
       </div>
 
@@ -331,38 +346,44 @@
         <button type="button" class="gender-btn" data-g="male" onclick="SZ.selGender('male')">男性</button>
         <button type="button" class="gender-btn" data-g="female" onclick="SZ.selGender('female')">女性</button>
       </div>
+      <p class="gender-help hidden" id="genderHelp">使用基本資料估算時才需要選擇性別</p>
+      <div class="field-error" id="errGender" role="alert"></div>
 
       <div class="required-grid">
-        <div class="field">
+        <div class="field" id="fieldHeight">
           <label for="inHeight">身高 <span class="unit">公分</span></label>
           <div class="input-shell">
-            <input type="number" id="inHeight" placeholder="170" min="65" max="220" step="0.1" inputmode="decimal" autocomplete="off">
+            <input type="number" id="inHeight" placeholder="170" min="65" max="220" step="0.1" inputmode="decimal" autocomplete="off" aria-describedby="errHeight">
             <span class="suffix">cm</span>
           </div>
+          <div class="field-error" id="errHeight" role="alert"></div>
         </div>
-        <div class="field">
+        <div class="field" id="fieldWeight">
           <label for="inWeight">體重 <span class="unit">公斤</span></label>
           <div class="input-shell">
-            <input type="number" id="inWeight" placeholder="65" min="8" max="250" step="0.1" inputmode="decimal" autocomplete="off">
+            <input type="number" id="inWeight" placeholder="65" min="8" max="250" step="0.1" inputmode="decimal" autocomplete="off" aria-describedby="errWeight">
             <span class="suffix">kg</span>
           </div>
+          <div class="field-error" id="errWeight" role="alert"></div>
         </div>
-        <div class="field age-field">
-          <label for="inAge">年齡 <span class="unit">實際歲數</span></label>
+        <div class="field age-field" id="fieldAge">
+          <label for="inAge">約略年齡 <span class="unit" id="ageHint">大概即可</span></label>
           <div class="input-shell">
-            <input type="number" id="inAge" placeholder="65" min="2" max="110" step="1" inputmode="numeric" autocomplete="off">
+            <input type="number" id="inAge" placeholder="例如：70" min="2" max="110" step="1" inputmode="numeric" autocomplete="off" aria-describedby="errAge">
             <span class="suffix">歲</span>
           </div>
+          <div class="field-error" id="errAge" role="alert"></div>
         </div>
       </div>
 
       <div class="optional-area">
-        <div class="field waist-field">
-          <label for="inWaist">腰圍 <span class="optional-pill">選填</span></label>
-          <p class="optional-copy">不知道腰圍也可以直接計算</p>
+        <div class="field waist-field" id="fieldWaist">
+          <label for="inWaist">腰圍 <span class="optional-pill">知道可直接填</span></label>
+          <p class="optional-copy">只填腰圍即可，不用填上方三項。</p>
           <div class="input-shell">
-            <input type="text" id="inWaist" placeholder="例如：32腰、32吋或81cm" inputmode="decimal" autocomplete="off">
+            <input type="text" id="inWaist" placeholder="例如：32腰、32吋或81cm" inputmode="decimal" autocomplete="off" aria-describedby="errWaist">
           </div>
+          <div class="field-error" id="errWaist" role="alert"></div>
         </div>
         <button type="submit" class="submit-btn">立即計算適合尺寸</button>
       </div>
@@ -377,7 +398,7 @@
       </div>
       <div class="error-msg" id="errMsg" role="alert"></div>
     </form>
-    <p class="disclaimer">腰圍為選填；若未填寫，將依身高、體重、年齡與商品適用性估算尺寸。</p>
+    <p class="disclaimer">腰圍較準確；不知道腰圍時，再由身高、體重與約略年齡估算。</p>
   </section>
 
   <section class="result-section" id="resultArea" aria-live="polite">
@@ -523,7 +544,7 @@ var SZ = (function() {
   }
 
   function waistScore(cm, predicted, age, height) {
-    var min=age<18?35:45, max=age<18?130:180;
+    var min=age<18?30:45, max=age<18?130:180;
     if (cm<min || cm>max) return Infinity;
     var ratio=cm/height;
     var rmin=age<18?0.28:0.30, rmax=age<18?0.76:0.95;
@@ -540,23 +561,40 @@ var SZ = (function() {
     if (!(value>0)) return {kind:'invalid',message:'請輸入有效的腰圍。'};
     var explicitCm=/(cm|公分|厘米)/i.test(txt);
     var explicitIn=/(吋|腰|inch|英吋|\bin\b|["”])/i.test(txt);
+    var confirmed=!!forcedWaistUnit;
     var unit=forcedWaistUnit || (explicitCm?'cm':(explicitIn?'in':null));
     if (unit) {
       var converted=unit==='in'?value*2.54:value;
       if (waistScore(converted,predicted,age,height)===Infinity) {
         return {kind:'invalid',message:'換算後的腰圍不在合理範圍內，請確認數字與單位。'};
       }
-      return {kind:'ok',cm:round1(converted),unit:unit,value:value,inferred:!explicitCm&&!explicitIn};
+      return {kind:'ok',cm:round1(converted),unit:unit,value:value,inferred:!explicitCm&&!explicitIn&&!confirmed,confirmed:confirmed};
     }
     var cmScore=waistScore(value,predicted,age,height);
     var inCm=value*2.54, inScore=waistScore(inCm,predicted,age,height);
     if (cmScore===Infinity && inScore===Infinity) return {kind:'invalid',message:'這個腰圍數值看起來不合理，請輸入例如32腰或81cm。'};
+    if (age<18 && value>=30 && value<45 && cmScore!==Infinity && inScore!==Infinity) {
+      return {kind:'ambiguous',value:value,cm:round1(value),inchCm:round1(inCm)};
+    }
     if (cmScore===Infinity) return {kind:'ok',cm:round1(inCm),unit:'in',value:value,inferred:true};
     if (inScore===Infinity) return {kind:'ok',cm:round1(value),unit:'cm',value:value,inferred:true};
     if (Math.abs(cmScore-inScore)>=15) {
       return cmScore<inScore?{kind:'ok',cm:round1(value),unit:'cm',value:value,inferred:true}:{kind:'ok',cm:round1(inCm),unit:'in',value:value,inferred:true};
     }
     return {kind:'ambiguous',value:value,cm:round1(value),inchCm:round1(inCm)};
+  }
+
+  function directWaistContext() {
+    var min=Infinity, max=-Infinity;
+    for (var i=0;i<cur.s.length;i++) {
+      if (cur.s[i].i<min) min=cur.s[i].i;
+      if (cur.s[i].x>max) max=cur.s[i].x;
+    }
+    return {
+      predicted:round1((min+max)/2),
+      age:cur.a==='child'?10:50,
+      height:cur.a==='child'?130:170
+    };
   }
 
   function distanceToRange(w,s) { return w<s.i?s.i-w:(w>s.x?w-s.x:0); }
@@ -593,41 +631,115 @@ var SZ = (function() {
     sendHeight();
   }
 
+  var fieldMap={
+    gender:{field:'genderSel',error:'errGender'},
+    height:{field:'fieldHeight',input:'inHeight',error:'errHeight'},
+    weight:{field:'fieldWeight',input:'inWeight',error:'errWeight'},
+    age:{field:'fieldAge',input:'inAge',error:'errAge'},
+    waist:{field:'fieldWaist',input:'inWaist',error:'errWaist'}
+  };
+
+  function setFieldError(key,msg) {
+    var item=fieldMap[key], field=document.getElementById(item.field), error=document.getElementById(item.error);
+    field.classList.add('has-error');
+    error.textContent=msg;
+    error.classList.add('on');
+    if (item.input) document.getElementById(item.input).setAttribute('aria-invalid','true');
+  }
+
+  function clearFieldError(key) {
+    var item=fieldMap[key], field=document.getElementById(item.field), error=document.getElementById(item.error);
+    field.classList.remove('has-error');
+    error.textContent='';
+    error.classList.remove('on');
+    if (item.input) document.getElementById(item.input).removeAttribute('aria-invalid');
+  }
+
+  function focusField(key) {
+    if (key==='gender') {
+      var btn=document.querySelector('.gender-btn');
+      if (btn) btn.focus();
+      return;
+    }
+    var item=fieldMap[key];
+    if (item && item.input) document.getElementById(item.input).focus();
+  }
+
   function clearMessages() {
     document.getElementById('errMsg').style.display='none';
     document.getElementById('unitQuestion').style.display='none';
+    for (var key in fieldMap) if (Object.prototype.hasOwnProperty.call(fieldMap,key)) clearFieldError(key);
   }
 
   function calc() {
     clearMessages();
-    if (!gen) { showErr('請先選擇男性或女性。'); return; }
-    var h=parseFloat(document.getElementById('inHeight').value);
-    var weight=parseFloat(document.getElementById('inWeight').value);
-    var age=parseInt(document.getElementById('inAge').value,10);
-    if (!h || h<65 || h>220) { showErr('請輸入有效身高（65～220公分）。'); return; }
-    if (!weight || weight<8 || weight>250) { showErr('請輸入有效體重（8～250公斤）。'); return; }
-    if (!age || age<2 || age>110) { showErr('請輸入有效年齡（2～110歲）。'); return; }
-    if (cur.a==='adult' && age<18) { showErr('此商品為成人款，請確認年齡是否輸入正確。'); return; }
-    if (cur.a==='child' && age>=18) { showErr('此商品為兒童款，請確認年齡是否輸入正確。'); return; }
+    var hRaw=document.getElementById('inHeight').value.trim();
+    var weightRaw=document.getElementById('inWeight').value.trim();
+    var ageRaw=document.getElementById('inAge').value.trim();
+    var rawWaist=document.getElementById('inWaist').value.trim();
+    var h=parseFloat(hRaw), weight=parseFloat(weightRaw), age=parseInt(ageRaw,10);
+    var parsed, est;
 
-    var est=estWaist(gen,age,h,weight);
-    var rawWaist=document.getElementById('inWaist').value;
-    var parsed=parseWaist(rawWaist,est.w,age,h);
-    if (parsed.kind==='invalid') { showErr(parsed.message); return; }
-    if (parsed.kind==='ambiguous') {
-      pendingWaistValue=parsed.value;
-      var q=document.getElementById('unitQuestion');
-      document.getElementById('unitQuestionText').textContent='您輸入的「'+parsed.value+'」可能是公分，也可能是吋。請點選正確單位。';
-      document.getElementById('chooseCm').textContent=parsed.value+'公分';
-      document.getElementById('chooseIn').textContent=parsed.value+'吋／'+parsed.value+'腰';
-      q.style.display='block';
-      sendHeight();
+    if (rawWaist) {
+      var context=directWaistContext();
+      parsed=parseWaist(rawWaist,context.predicted,context.age,context.height);
+      if (parsed.kind==='invalid') {
+        setFieldError('waist',parsed.message);
+        showErr('請修正腰圍欄位，或清空腰圍後改用基本資料估算。');
+        focusField('waist');
+        return;
+      }
+      if (parsed.kind==='ambiguous') {
+        pendingWaistValue=parsed.value;
+        var directQuestion=document.getElementById('unitQuestion');
+        document.getElementById('unitQuestionText').textContent='您輸入的「'+parsed.value+'」可能是公分，也可能是吋。請點選正確單位。';
+        document.getElementById('chooseCm').textContent=parsed.value+'公分';
+        document.getElementById('chooseIn').textContent=parsed.value+'吋／'+parsed.value+'腰';
+        directQuestion.style.display='block';
+        sendHeight();
+        return;
+      }
+      est={w:null,m:0,lo:null,hi:null,bmi:null,model:'measured-waist'};
+      var directRec=recSize(parsed.cm,0,cur.s,true);
+      renderResult(directRec,est,parsed,parsed.cm,ageRaw?age:null,hRaw?h:null,weightRaw?weight:null,rawWaist);
       return;
     }
 
-    var measured=parsed.kind==='ok';
-    var useWaist=measured?parsed.cm:est.w;
-    var rec=recSize(useWaist,est.m,cur.s,measured);
+    if (!hRaw && !weightRaw && !ageRaw) {
+      showErr('請輸入腰圍，或完整填寫身高、體重與約略年齡。');
+      focusField('waist');
+      return;
+    }
+
+    var errors=[];
+    if (!gen) {
+      setFieldError('gender','使用基本資料估算時，請先選擇男性或女性。');
+      errors.push('gender');
+    }
+    if (!hRaw) setFieldError('height','請輸入身高（公分）。');
+    else if (!h || h<65 || h>220) setFieldError('height','請輸入有效身高（65～220公分）。');
+    if (!hRaw || !h || h<65 || h>220) errors.push('height');
+
+    if (!weightRaw) setFieldError('weight','請輸入體重（公斤）。');
+    else if (!weight || weight<8 || weight>250) setFieldError('weight','請輸入有效體重（8～250公斤）。');
+    if (!weightRaw || !weight || weight<8 || weight>250) errors.push('weight');
+
+    if (!ageRaw) setFieldError('age','請輸入約略年齡，大概歲數即可。');
+    else if (!age || age<2 || age>110) setFieldError('age','請輸入有效的約略年齡（2～110歲）。');
+    else if (cur.a==='adult' && age<18) setFieldError('age','此商品為成人款，請確認約略年齡是否正確。');
+    else if (cur.a==='child' && age>=18) setFieldError('age','此商品為兒童款，請確認約略年齡是否正確。');
+    if (!ageRaw || !age || age<2 || age>110 || (cur.a==='adult'&&age<18) || (cur.a==='child'&&age>=18)) errors.push('age');
+
+    if (errors.length) {
+      showErr('請補齊或修正紅框欄位；如果知道腰圍，也可以只填腰圍。');
+      focusField(errors[0]);
+      return;
+    }
+
+    est=estWaist(gen,age,h,weight);
+    parsed={kind:'none'};
+    var useWaist=est.w;
+    var rec=recSize(useWaist,est.m,cur.s,false);
     renderResult(rec,est,parsed,useWaist,age,h,weight,rawWaist);
   }
 
@@ -652,16 +764,17 @@ var SZ = (function() {
 
     var basis;
     if (parsed.kind==='ok') {
-      if (parsed.unit==='in') basis='依您填寫的腰圍 '+parsed.value+'吋（約'+parsed.cm+'公分）推薦';
-      else basis='依您填寫的腰圍 '+parsed.cm+'公分推薦';
-      if (parsed.inferred) basis+='；系統已自動判斷單位';
+      if (parsed.unit==='in') basis='依您填寫的實際腰圍 '+parsed.value+'吋（約'+parsed.cm+'公分）推薦，準確度較高';
+      else basis='依您填寫的實際腰圍 '+parsed.cm+'公分推薦，準確度較高';
+      if (parsed.confirmed) basis+='；已依您確認的單位換算';
+      else if (parsed.inferred) basis+='；系統已自動判斷單位';
     } else {
-      basis='依身高、體重與年齡估算腰圍約 '+est.w+'公分後推薦';
+      basis='依身高、體重與約略年齡估算腰圍約 '+est.w+'公分後推薦';
     }
     document.getElementById('rBasis').textContent=basis;
 
     if (debug) {
-      var data={product:pid,gender:gen,age:age,height:h,weight:weight,bmi:est.bmi,model:est.model,estimatedWaist:est.w,hiddenMargin:est.m,rawWaist:rawWaist||null,waistMode:parsed.kind==='ok'?(parsed.unit+(parsed.inferred?'-inferred':'-explicit')):'estimated',usedWaist:useWaist,recommendation:rec};
+      var data={product:pid,gender:gen||cur.g,age:age,height:h,weight:weight,bmi:est.bmi,model:est.model,estimatedWaist:est.w,hiddenMargin:est.m,rawWaist:rawWaist||null,waistMode:parsed.kind==='ok'?(parsed.unit+(parsed.confirmed?'-confirmed':(parsed.inferred?'-inferred':'-explicit'))):'estimated',usedWaist:useWaist,recommendation:rec};
       var panel=document.getElementById('debugPanel');
       panel.textContent=JSON.stringify(data,null,2); panel.classList.add('on');
     }
@@ -697,7 +810,8 @@ var SZ = (function() {
     gen=g;
     var btns=document.querySelectorAll('.gender-btn');
     for (var i=0;i<btns.length;i++) btns[i].classList.toggle('active',btns[i].getAttribute('data-g')===g);
-    clearMessages();
+    clearFieldError('gender');
+    document.getElementById('errMsg').style.display='none';
     sendHeight();
   }
 
@@ -719,8 +833,30 @@ var SZ = (function() {
       sendHeight();
       return;
     }
-    if (cur.g==='unisex') document.getElementById('genderSel').classList.remove('hidden');
-    else gen=cur.g;
+    if (cur.g==='unisex') {
+      document.getElementById('genderSel').classList.remove('hidden');
+      document.getElementById('genderHelp').classList.remove('hidden');
+    } else gen=cur.g;
+    if (cur.a==='child') document.getElementById('ageHint').textContent='請盡量接近實際';
+
+    var inputs=[
+      {id:'inHeight',key:'height'},
+      {id:'inWeight',key:'weight'},
+      {id:'inAge',key:'age'},
+      {id:'inWaist',key:'waist'}
+    ];
+    for (var i=0;i<inputs.length;i++) (function(item){
+      document.getElementById(item.id).addEventListener('input',function(){
+        clearFieldError(item.key);
+        document.getElementById('errMsg').style.display='none';
+        if (item.key==='waist') {
+          forcedWaistUnit=null;
+          pendingWaistValue=null;
+          document.getElementById('unitQuestion').style.display='none';
+        }
+        sendHeight();
+      });
+    })(inputs[i]);
     document.getElementById('sizeForm').addEventListener('submit',function(e){e.preventDefault();forcedWaistUnit=null;pendingWaistValue=null;calc();});
     window.addEventListener('resize',sendHeight);
     if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.getElementById('toolWrap'));
